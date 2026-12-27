@@ -28,6 +28,47 @@ If you are confident the installation of both the browser plugin and the `connec
 3. Make sure the cardreader is attached and click on _GET__READERS_. There is no need to modify the message so you can click _Send request_ right away. If the command succeeds, the reader textfield on top will be filled automatically. In case there is a failure you should look at the communication at the bottom and the browser log.
 4. You can now continue to test any other message. They should all return valid data without errors in the browser log.
 
+## Flatpak-based (Firefox) browsers
+
+`nativemessaging-ng` does not handle browsers distributed through Flatpak.
+The main problem is that the Flatpak sandbox cannot see the normal host `~/.mozilla/native-messaging-hosts/` directory.
+The instructions below were tested with 'Zen Browser' (Firefox-based browser).
+
+Install the manifest manually as follows:
+
+1. Grant the browser access to the host `~/.mozilla` directory and allow it to spawn host processes:
+   ```bash
+   flatpak override --user --filesystem=~/.mozilla:rw <app-id>
+   flatpak override --user --talk-name=org.freedesktop.Flatpak <app-id>
+   ```
+   Replace `<app-id>` with the Flatpak application ID, e.g. `app.zen_browser.zen`.
+
+2. Create a wrapper script inside the Flatpak's persistent directory, for example `~/.var/app/<app-id>/connective-backend-wrapper.sh`:
+   ```bash
+   #!/bin/sh
+   exec flatpak-spawn --host /path/to/connective-plugin-linux/.venv/bin/python /path/to/connective-plugin-linux/connective-backend.py
+   ```
+   Make sure the script is executable and adapt the paths to point to your `.venv` Python and `connective-backend.py`.
+
+3. Place the Native Messaging manifest in the real host directory:
+   ```
+   ~/.mozilla/native-messaging-hosts/com.connective.signer.json
+   ```
+   Set the `"path"` value to the wrapper script from step 2.
+
+4. Restart the browser, the browser should pickup this connective backend now.
+
+## User-agent spoofing on Connective pages
+
+The Connective installation and signing sites block Linux user agents before checking whether the plugin is installed.
+If the page says **"This operating system is not supported"** or keeps prompting you to download the installer, use a user-agent switcher extension and set Firefox on Windows:
+
+```
+Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:133.0) Gecko/20100101 Firefox/133.0
+```
+
+Apply this only to the Connective domains you use (e.g. `plugin.connective.eu`).
+
 ## Bug reports
 
 If you encounter an error which you cannot resolve using the above information, please file a bug report. Explain in which stage of the logon or signing procedure the error happened and include the output of the browser log (or the script in case you were testing in a terminal window).
